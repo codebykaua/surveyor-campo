@@ -29,7 +29,7 @@ git push -u origin main || goto :erro
 echo.
 echo Arquivos enviados.
 echo No GitHub: Settings ^> Pages ^> Deploy from a branch ^> main ^> root.
-echo Dominio personalizado: cotacao.surveyorr.com.br
+echo Dominio personalizado: campo.surveyorr.com.br
 pause
 exit /b 0
 

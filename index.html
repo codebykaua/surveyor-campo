@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#0b4fae">
   <meta name="description" content="Surveyor Campo — cotações públicas, previsão do tempo, radar de chuva, calendário lunar e análise meteorológica rural.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.openstreetmap.org https://*.rainviewer.com; connect-src 'self' https://api-cotacao.surveyorr.com.br http://localhost:8787; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.openstreetmap.org https://*.rainviewer.com; connect-src 'self' https://surveyor-campo-api.kaualucasfrancasantos.workers.dev http://localhost:8787; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Surveyor Campo — Cotações, Clima e Previsão Rural</title>
   <link rel="icon" type="image/png" href="assets/surveyor-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preconnect" href="https://api-cotacao.surveyorr.com.br" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=3.0.0">
+  <link rel="preconnect" href="https://surveyor-campo-api.kaualucasfrancasantos.workers.dev" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=3.0.0-fix1">
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -469,7 +469,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=3.0.0"></script>
-  <script src="app.js?v=3.0.0" defer></script>
+  <script src="config.js?v=3.0.0-fix1"></script>
+  <script src="app.js?v=3.0.0-fix1" defer></script>
 </body>
 </html>

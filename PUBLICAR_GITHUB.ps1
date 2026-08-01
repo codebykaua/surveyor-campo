@@ -2,8 +2,8 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 Write-Host "=== SURVEYOR CAMPO FRONTEND v3.0.0 ===" -ForegroundColor Cyan
-Write-Host "Dominio: cotacao.surveyorr.com.br" -ForegroundColor Cyan
-Write-Host "API: https://api-cotacao.surveyorr.com.br" -ForegroundColor Cyan
+Write-Host "Dominio: campo.surveyorr.com.br" -ForegroundColor Cyan
+Write-Host "API: https://surveyor-campo-api.kaualucasfrancasantos.workers.dev" -ForegroundColor Cyan
 
 node --check app.js
 node --check config.js
@@ -36,5 +36,5 @@ if ($LASTEXITCODE -ne 0) { throw "Falha ao enviar para o GitHub." }
 
 Write-Host "`nArquivos enviados para o GitHub." -ForegroundColor Green
 Write-Host "Agora abra Settings > Pages e escolha: Deploy from a branch / main / root." -ForegroundColor Yellow
-Write-Host "Depois informe o dominio personalizado: cotacao.surveyorr.com.br" -ForegroundColor Yellow
+Write-Host "Depois informe o dominio personalizado: campo.surveyorr.com.br" -ForegroundColor Yellow
 Pause

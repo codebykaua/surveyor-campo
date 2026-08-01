@@ -2,8 +2,8 @@
 
 Esta pasta é a raiz do repositório GitHub do Surveyor Campo.
 
-- Domínio: `cotacao.surveyorr.com.br`
-- API: `https://api-cotacao.surveyorr.com.br`
+- Domínio: `campo.surveyorr.com.br`
+- API: `https://surveyor-campo-api.kaualucasfrancasantos.workers.dev`
 - Branch recomendado: `main`
 - Pasta do Pages: `/ (root)`
 

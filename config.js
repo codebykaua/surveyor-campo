@@ -14,7 +14,7 @@
     // Desenvolvimento local: npx wrangler dev --port 8787.
     API_BASE_URL: local
       ? "http://localhost:8787"
-      : "https://api-cotacao.surveyorr.com.br",
+      : "https://surveyor-campo-api.kaualucasfrancasantos.workers.dev",
 
     WEATHER_TIMEOUT_MS: 18000,
     MARKET_TIMEOUT_MS: 15000,
