@@ -1,7 +1,7 @@
 {
   "name": "Surveyor Campo — Cotações, Clima e Previsão Rural",
   "short_name": "Surveyor Campo",
-  "description": "Clima, radar de chuva, calendário lunar, análise meteorológica e cotação pública do cacau.",
+  "description": "Clima, previsão do tempo, calendário lunar, análise meteorológica e cotação pública do cacau.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

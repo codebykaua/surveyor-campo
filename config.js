@@ -3,7 +3,7 @@
 
   window.SURVEYOR_CAMPO_CONFIG = Object.freeze({
     APP_NAME: "Surveyor Campo",
-    APP_VERSION: "3.1.0",
+    APP_VERSION: "3.2.0",
     SITE_URL: "https://campo.surveyorr.com.br",
     DEFAULT_CITY: "Amargosa",
     DEFAULT_LATITUDE: -13.0307,
@@ -18,9 +18,8 @@
     WEATHER_TIMEOUT_MS: 18000,
     MARKET_TIMEOUT_MS: 15000,
     SEARCH_DEBOUNCE_MS: 280,
-    RADAR_DEFAULT_ZOOM: 7,
-    RADAR_MIN_ZOOM: 4,
-    RADAR_MAX_ZOOM: 7,
+    AUTO_REFRESH_MS: 600000,
+    STALE_REFRESH_MS: 300000,
     SUPPORT_EMAIL: "suporte@surveyorr.com.br",
     SURVEYOR_URL: "https://surveyorr.com.br/"
   });

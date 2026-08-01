@@ -1,10 +1,10 @@
-const CACHE = "surveyor-campo-v31";
+const CACHE = "surveyor-campo-v32";
 const STATIC = [
   "./",
   "./index.html",
-  "./styles.css?v=3.1.0",
-  "./app.js?v=3.1.0",
-  "./config.js?v=3.1.0",
+  "./styles.css?v=3.2.0",
+  "./app.js?v=3.2.0",
+  "./config.js?v=3.2.0",
   "./manifest.webmanifest",
   "./assets/surveyor-icon.png",
   "./assets/surveyor-logo.png"

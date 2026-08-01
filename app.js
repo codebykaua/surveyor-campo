@@ -20,14 +20,15 @@
     selectedSuggestionIndex: -1,
     searchAbortController: null,
     isLoading: false,
-    radar: { host: "", frames: [], index: 0, zoom: Number(CONFIG.RADAR_DEFAULT_ZOOM) || 7, timer: null, layer: "precipitation", grid: [], gridFetchedAt: null }
+    lastWeatherFetchAt: 0,
+    autoRefreshTimer: null
   };
 
   const $ = (id) => document.getElementById(id);
   const elements = {
     form: $("locationForm"), cityInput: $("cityInput"), citySuggestions: $("citySuggestions"), citySearchLoading: $("citySearchLoading"),
     geolocationButton: $("geolocationButton"), refreshButton: $("refreshButton"), lastUpdate: $("lastUpdate"), toast: $("toast"),
-    locationName: $("locationName"), weatherStatus: $("weatherStatus"), currentTemperature: $("currentTemperature"), apparentTemperature: $("apparentTemperature"),
+    locationName: $("locationName"), currentTemperature: $("currentTemperature"), apparentTemperature: $("apparentTemperature"),
     humidity: $("humidity"), currentRain: $("currentRain"), windSpeed: $("windSpeed"), windGust: $("windGust"), surfacePressure: $("surfacePressure"),
     weatherDescription: $("weatherDescription"), weatherSymbol: $("weatherSymbol"), rainNext6h: $("rainNext6h"), rainChanceNext6h: $("rainChanceNext6h"),
     maxRainChance: $("maxRainChance"), rainNext7d: $("rainNext7d"), maxGust24h: $("maxGust24h"), hourlyForecast: $("hourlyForecast"), dailyForecast: $("dailyForecast"),
@@ -35,8 +36,6 @@
     uvIndex: $("uvIndex"), et0: $("et0"), vpd: $("vpd"), soilMoisture: $("soilMoisture"), soilTemperature: $("soilTemperature"),
     guidanceState: $("guidanceState"), guidanceList: $("guidanceList"), moonPhase: $("moonPhase"), moonIllumination: $("moonIllumination"), moonrise: $("moonrise"), moonset: $("moonset"),
     nextMoonPhase: $("nextMoonPhase"), moonVisual: $("moonVisual"), moonStatus: $("moonStatus"), moonSourceLabel: $("moonSourceLabel"),
-    radarMap: $("radarMap"), baseTiles: $("baseTiles"), radarTiles: $("radarTiles"), weatherGridCanvas: $("weatherGridCanvas"), radarEmpty: $("radarEmpty"),
-    radarFrameTime: $("radarFrameTime"), radarSlider: $("radarSlider"), radarPlayButton: $("radarPlayButton"), radarLatestButton: $("radarLatestButton"), radarZoomIn: $("radarZoomIn"), radarZoomOut: $("radarZoomOut"), radarTimelinePanel: $("radarTimelinePanel"), mapLayerTitle: $("mapLayerTitle"), mapLayerDescription: $("mapLayerDescription"), mapLayerSummary: $("mapLayerSummary"), mapLegend: $("mapLegend"), mapLayerNote: $("mapLayerNote"),
     marketStatus: $("marketStatus"), quoteScope: $("quoteScope"), quoteTitle: $("quoteTitle"), quoteVariation: $("quoteVariation"), quoteValue: $("quoteValue"), quoteDate: $("quoteDate"),
     quoteKg: $("quoteKg"), quoteSack: $("quoteSack"), quoteTon: $("quoteTon"), marketSummary: $("marketSummary"), quoteSource: $("quoteSource"), quoteLocation: $("quoteLocation"),
     quoteUpdatedAt: $("quoteUpdatedAt"), quoteReliability: $("quoteReliability"), sourceLink: $("sourceLink"), marketSourceMenuLink: $("marketSourceMenuLink"), budgetButton: $("budgetButton"),
@@ -114,8 +113,6 @@
     state.isLoading = active;
     elements.refreshButton.classList.toggle("is-loading", active);
     elements.refreshButton.disabled = active;
-    elements.weatherStatus.textContent = active ? "Consultando" : "Pronto";
-    elements.weatherStatus.classList.toggle("ready", !active);
   }
 
   function updateLocationCopy() {
@@ -212,6 +209,7 @@
       lon: String(state.longitude)
     });
     state.weather = await fetchJson(url, CONFIG.WEATHER_TIMEOUT_MS || 18000);
+    state.lastWeatherFetchAt = Date.now();
     state.timezone = state.weather.timezone || state.timezone;
     state.utcOffsetSeconds = Number(state.weather.utc_offset_seconds) || state.utcOffsetSeconds;
   }
@@ -338,7 +336,7 @@
     const items = [];
 
     if (rainChance6 >= 70 || rainVolume6 >= 5) items.push(["danger", "rain", "Janela de chuva próxima", `Nas próximas seis horas, a chance chega a ${formatNumber(rainChance6)}% e o volume previsto soma ${formatNumber(rainVolume6, 1)} mm. Planeje atividades sensíveis à chuva com cautela.`]);
-    else if (rainChance6 >= 35) items.push(["warning", "rain", "Possibilidade de chuva", `A chance máxima nas próximas seis horas é de ${formatNumber(rainChance6)}%. Acompanhe o radar e reavalie antes de iniciar atividades externas.`]);
+    else if (rainChance6 >= 35) items.push(["warning", "rain", "Possibilidade de chuva", `A chance máxima nas próximas seis horas é de ${formatNumber(rainChance6)}%. Acompanhe as próximas horas e reavalie antes de iniciar atividades externas.`]);
     else items.push(["good", "check", "Baixa chance de chuva no curto prazo", `A probabilidade máxima nas próximas seis horas está em ${formatNumber(rainChance6)}%, com ${formatNumber(rainVolume6, 1)} mm previstos.`]);
 
     const sprayUnsafe = gust >= 25 || wind >= 15 || rainChance6 >= 35 || humidity < 50 || temperature > 32;
@@ -413,251 +411,6 @@
     layer.style.opacity = String(.72 + (Number(moon.illumination) || 0) / 360);
   }
 
-  async function fetchRadar() {
-    try {
-      const data = await fetchJson(apiUrl("/api/radar"), CONFIG.WEATHER_TIMEOUT_MS || 18000);
-      state.radar.host = data.host || "";
-      state.radar.frames = Array.isArray(data.frames) ? data.frames : [];
-      state.radar.index = Math.max(0, state.radar.frames.length - 1);
-      elements.radarSlider.max = String(Math.max(0, state.radar.frames.length - 1));
-      elements.radarSlider.value = String(state.radar.index);
-      elements.radarEmpty.hidden = true;
-      renderMapLayer();
-    } catch (error) {
-      state.radar.frames = [];
-      renderMapLayer();
-    }
-  }
-
-  async function fetchMapGrid() {
-    try {
-      const url = new URL(apiUrl("/api/map-grid"), window.location.href);
-      url.search = new URLSearchParams({ lat: String(state.latitude), lon: String(state.longitude) });
-      const data = await fetchJson(url, CONFIG.WEATHER_TIMEOUT_MS || 18000);
-      state.radar.grid = Array.isArray(data.points) ? data.points : [];
-      state.radar.gridFetchedAt = data.fetchedAt || null;
-      elements.radarEmpty.hidden = true;
-      renderMapLayer();
-    } catch (error) {
-      state.radar.grid = [];
-      renderMapLayer();
-    }
-  }
-
-  function latLonToTile(lat, lon, zoom) {
-    const n = 2 ** zoom;
-    const x = ((lon + 180) / 360) * n;
-    const latRad = Math.max(-85.05112878, Math.min(85.05112878, lat)) * Math.PI / 180;
-    const y = (1 - Math.asinh(Math.tan(latRad)) / Math.PI) / 2 * n;
-    return { x, y, n };
-  }
-
-  function renderTileGrid(layer, urlFactory) {
-    const width = elements.radarMap.clientWidth || 700;
-    const height = elements.radarMap.clientHeight || 500;
-    const tileSize = 256;
-    const { x, y, n } = latLonToTile(state.latitude, state.longitude, state.radar.zoom);
-    const centerPxX = x * tileSize;
-    const centerPxY = y * tileSize;
-    const minTileX = Math.floor((centerPxX - width / 2) / tileSize) - 1;
-    const maxTileX = Math.floor((centerPxX + width / 2) / tileSize) + 1;
-    const minTileY = Math.floor((centerPxY - height / 2) / tileSize) - 1;
-    const maxTileY = Math.floor((centerPxY + height / 2) / tileSize) + 1;
-    const fragment = document.createDocumentFragment();
-    layer.innerHTML = "";
-    for (let tileY = minTileY; tileY <= maxTileY; tileY += 1) {
-      if (tileY < 0 || tileY >= n) continue;
-      for (let tileX = minTileX; tileX <= maxTileX; tileX += 1) {
-        const wrappedX = ((tileX % n) + n) % n;
-        const img = new Image();
-        img.alt = "";
-        img.decoding = "async";
-        img.loading = "eager";
-        img.src = urlFactory(wrappedX, tileY, state.radar.zoom);
-        img.style.left = `${tileX * tileSize - centerPxX + width / 2}px`;
-        img.style.top = `${tileY * tileSize - centerPxY + height / 2}px`;
-        fragment.appendChild(img);
-      }
-    }
-    layer.appendChild(fragment);
-  }
-
-  function renderBaseMapOnly() {
-    renderTileGrid(elements.baseTiles, (x, y, z) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`);
-  }
-
-  const layerDefinitions = {
-    precipitation: {
-      title: "Precipitação observada",
-      description: "Radar das últimas duas horas",
-      note: "A ausência de cor pode indicar ausência de precipitação ou cobertura limitada de radar.",
-      legend: [["#62b8ff","Fraca"],["#2487d8",""],["#37b34a",""],["#f2ce24",""],["#f47b20",""],["#d92525","Forte"]]
-    },
-    temperature: {
-      title: "Temperatura do ar",
-      description: "Distribuição regional no horário atual",
-      note: "Mapa interpolado a partir de pontos do modelo meteorológico público.",
-      legend: [["#2448a6","10°"],["#2f80d0","15°"],["#35b6b1","20°"],["#f0cb35","25°"],["#ef842f","30°"],["#b71c1c","35°+"]]
-    },
-    wind: {
-      title: "Vento",
-      description: "Velocidade e direção na região",
-      note: "As setas indicam a direção do vento e ficam maiores conforme a velocidade.",
-      legend: [["#82c8ff","Calmo"],["#4da3e2",""],["#3cc2a0",""],["#f2c94c",""],["#ef7f35",""],["#b42318","Forte"]]
-    },
-    clouds: {
-      title: "Cobertura de nuvens",
-      description: "Percentual estimado de céu coberto",
-      note: "Tons mais escuros representam maior cobertura de nuvens.",
-      legend: [["#dbeeff","0%"],["#b8d4e8","20%"],["#91afc5","40%"],["#6e879d","60%"],["#4c6278","80%"],["#293b4d","100%"]]
-    }
-  };
-
-  function renderLegend(layer) {
-    const definition = layerDefinitions[layer];
-    elements.mapLegend.innerHTML = definition.legend.map(([color, label]) => `<span style="background:${color}">${label}</span>`).join("");
-  }
-
-  function mapPointToPixel(lat, lon) {
-    const tileSize = 256;
-    const center = latLonToTile(state.latitude, state.longitude, state.radar.zoom);
-    const point = latLonToTile(lat, lon, state.radar.zoom);
-    return {
-      x: (point.x - center.x) * tileSize + elements.radarMap.clientWidth / 2,
-      y: (point.y - center.y) * tileSize + elements.radarMap.clientHeight / 2
-    };
-  }
-
-  function valueColor(layer, value) {
-    const v = Number(value);
-    if (layer === "temperature") {
-      if (v <= 12) return "rgba(36,72,166,.62)"; if (v <= 18) return "rgba(47,128,208,.62)"; if (v <= 23) return "rgba(53,182,177,.62)"; if (v <= 28) return "rgba(240,203,53,.64)"; if (v <= 33) return "rgba(239,132,47,.66)"; return "rgba(183,28,28,.68)";
-    }
-    if (layer === "clouds") {
-      const alpha = Math.min(.72, .12 + Math.max(0, Math.min(100, v)) / 150);
-      return `rgba(41,59,77,${alpha})`;
-    }
-    if (layer === "precipitation") {
-      if (v <= .1) return "rgba(98,184,255,.12)"; if (v <= 1) return "rgba(36,135,216,.55)"; if (v <= 3) return "rgba(55,179,74,.60)"; if (v <= 8) return "rgba(242,206,36,.66)"; if (v <= 20) return "rgba(244,123,32,.70)"; return "rgba(217,37,37,.74)";
-    }
-    if (v <= 8) return "#82c8ff"; if (v <= 18) return "#4da3e2"; if (v <= 28) return "#3cc2a0"; if (v <= 40) return "#f2c94c"; if (v <= 55) return "#ef7f35"; return "#b42318";
-  }
-
-  function renderGridLayer(layer) {
-    const canvas = elements.weatherGridCanvas;
-    const rect = elements.radarMap.getBoundingClientRect();
-    const ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-    canvas.width = Math.max(1, Math.round(rect.width * ratio));
-    canvas.height = Math.max(1, Math.round(rect.height * ratio));
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, rect.width, rect.height);
-    const points = state.radar.grid;
-    if (!points.length) return false;
-
-    if (layer === "wind") {
-      for (const point of points) {
-        const pos = mapPointToPixel(point.latitude, point.longitude);
-        const speed = Number(point.wind_speed_10m) || 0;
-        const direction = ((Number(point.wind_direction_10m) || 0) - 90) * Math.PI / 180;
-        const length = Math.max(9, Math.min(32, 9 + speed * .42));
-        ctx.save();
-        ctx.translate(pos.x, pos.y);
-        ctx.rotate(direction);
-        ctx.strokeStyle = valueColor("wind", speed);
-        ctx.fillStyle = valueColor("wind", speed);
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(-length / 2, 0); ctx.lineTo(length / 2, 0); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(length / 2, 0); ctx.lineTo(length / 2 - 7, -4); ctx.lineTo(length / 2 - 7, 4); ctx.closePath(); ctx.fill();
-        ctx.restore();
-      }
-      return true;
-    }
-
-    const key = layer === "temperature" ? "temperature_2m" : layer === "clouds" ? "cloud_cover" : "precipitation";
-    const radius = Math.max(34, Math.min(120, 72 * (state.radar.zoom / 7)));
-    ctx.globalCompositeOperation = "source-over";
-    for (const point of points) {
-      const pos = mapPointToPixel(point.latitude, point.longitude);
-      const value = Number(point[key]);
-      if (!Number.isFinite(value)) continue;
-      const gradient = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, radius);
-      gradient.addColorStop(0, valueColor(layer, value));
-      gradient.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = gradient;
-      ctx.beginPath(); ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2); ctx.fill();
-    }
-    return true;
-  }
-
-  function renderRadarLayer() {
-    elements.weatherGridCanvas.getContext("2d")?.clearRect(0, 0, elements.weatherGridCanvas.width, elements.weatherGridCanvas.height);
-    elements.radarTiles.innerHTML = "";
-    const frame = state.radar.frames[state.radar.index];
-    if (!frame || !state.radar.host) return false;
-    renderTileGrid(elements.radarTiles, (x, y, z) => `${state.radar.host}${frame.path}/256/${z}/${x}/${y}/2/1_1.png`);
-    const date = new Date(Number(frame.time) * 1000);
-    elements.radarFrameTime.textContent = date.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: state.timezone || undefined });
-    return true;
-  }
-
-  function renderMapLayer() {
-    renderBaseMapOnly();
-    const layer = state.radar.layer;
-    const definition = layerDefinitions[layer];
-    elements.mapLayerTitle.textContent = definition.title;
-    elements.mapLayerDescription.textContent = definition.description;
-    elements.mapLayerNote.textContent = definition.note;
-    elements.radarTimelinePanel.hidden = layer !== "precipitation";
-    renderLegend(layer);
-    elements.radarTiles.innerHTML = "";
-    let rendered = false;
-    if (layer === "precipitation") {
-      rendered = renderRadarLayer();
-      if (!rendered) rendered = renderGridLayer("precipitation");
-      elements.mapLayerSummary.textContent = rendered ? "Precipitação mostrada sobre a região selecionada." : "A camada de precipitação está temporariamente indisponível.";
-    } else {
-      rendered = renderGridLayer(layer);
-      const summaries = {
-        temperature: `Temperatura atual em ${state.city}: ${formatNumber(state.weather?.current?.temperature_2m)}°C.`,
-        wind: `Vento atual em ${state.city}: ${formatNumber(state.weather?.current?.wind_speed_10m)} km/h.`,
-        clouds: `Cobertura de nuvens em ${state.city}: ${formatNumber(state.weather?.current?.cloud_cover)}%.`
-      };
-      elements.mapLayerSummary.textContent = rendered ? summaries[layer] : "A camada selecionada está temporariamente indisponível.";
-    }
-    elements.radarEmpty.hidden = rendered;
-  }
-
-  function switchMapLayer(layer) {
-    if (!layerDefinitions[layer]) return;
-    stopRadarAnimation();
-    state.radar.layer = layer;
-    document.querySelectorAll("[data-weather-layer]").forEach((button) => {
-      const active = button.dataset.weatherLayer === layer;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-selected", String(active));
-    });
-    renderMapLayer();
-  }
-
-  function stopRadarAnimation() {
-    clearInterval(state.radar.timer);
-    state.radar.timer = null;
-    elements.radarPlayButton.textContent = "Reproduzir";
-  }
-
-  function toggleRadarAnimation() {
-    if (!state.radar.frames.length || state.radar.layer !== "precipitation") return;
-    if (state.radar.timer) { stopRadarAnimation(); return; }
-    elements.radarPlayButton.textContent = "Pausar";
-    state.radar.timer = setInterval(() => {
-      state.radar.index = (state.radar.index + 1) % state.radar.frames.length;
-      elements.radarSlider.value = String(state.radar.index);
-      renderMapLayer();
-    }, 800);
-  }
 
   function resetMarket(message) {
     state.quote = null;
@@ -792,7 +545,7 @@
     elements.lastUpdate.textContent = `Consulta às ${now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
   }
 
-  async function loadAll({ market = true, radar = true, moon = true } = {}) {
+  async function loadAll({ market = true, moon = true, silent = false } = {}) {
     if (state.isLoading) return;
     setLoading(true);
     updateLocationCopy();
@@ -801,15 +554,30 @@
       renderCurrent(); renderSummary(); renderHourly(); renderDaily(); renderTechnical(); renderGuidance(); renderUpdateTime();
       await Promise.allSettled([
         market ? fetchMarket() : Promise.resolve(),
-        radar ? fetchRadar() : Promise.resolve(),
-        radar ? fetchMapGrid() : Promise.resolve(),
         moon ? fetchMoon() : Promise.resolve()
       ]);
     } catch (error) {
-      elements.weatherStatus.textContent = "Falha na consulta";
-      elements.weatherStatus.classList.remove("ready");
-      showToast(error.name === "AbortError" ? "A consulta demorou demais. Tente novamente." : (error.message || "Não foi possível atualizar os dados."), "error");
+      if (!silent) {
+        showToast(error.name === "AbortError" ? "A consulta demorou demais. Tente novamente." : (error.message || "Não foi possível atualizar os dados."), "error");
+      }
     } finally { setLoading(false); }
+  }
+
+  function refreshWeatherIfStale() {
+    const staleAfter = Math.max(120000, Number(CONFIG.STALE_REFRESH_MS) || 300000);
+    if (!state.isLoading && (!state.lastWeatherFetchAt || Date.now() - state.lastWeatherFetchAt >= staleAfter)) {
+      loadAll({ market: false, moon: false, silent: true });
+    }
+  }
+
+  function startAutomaticWeatherRefresh() {
+    clearInterval(state.autoRefreshTimer);
+    const interval = Math.max(300000, Number(CONFIG.AUTO_REFRESH_MS) || 600000);
+    state.autoRefreshTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine !== false) {
+        loadAll({ market: false, moon: false, silent: true });
+      }
+    }, interval);
   }
 
   function toggleMenu(button, menu, force) {
@@ -854,7 +622,7 @@
       updateLocationCopy();
       await fetchWeather();
       renderCurrent(); renderSummary(); renderHourly(); renderDaily(); renderTechnical(); renderGuidance(); renderUpdateTime();
-      await Promise.allSettled([fetchMarket(), fetchMoon(), fetchRadar(), fetchMapGrid()]);
+      await Promise.allSettled([fetchMarket(), fetchMoon()]);
       showToast(`Dados atualizados para ${state.city}.`);
     } catch (error) {
       showToast(error.message || "Não foi possível localizar a cidade.", "error");
@@ -888,12 +656,6 @@
   elements.hourlyPrev.addEventListener("click", () => elements.hourlyForecast.scrollBy({ left: -400, behavior: "smooth" }));
   elements.hourlyNext.addEventListener("click", () => elements.hourlyForecast.scrollBy({ left: 400, behavior: "smooth" }));
 
-  elements.radarSlider.addEventListener("input", () => { stopRadarAnimation(); state.radar.index = Number(elements.radarSlider.value); renderMapLayer(); });
-  elements.radarPlayButton.addEventListener("click", toggleRadarAnimation);
-  elements.radarLatestButton.addEventListener("click", () => { stopRadarAnimation(); if (!state.radar.frames.length) return; state.radar.index = state.radar.frames.length - 1; elements.radarSlider.value = String(state.radar.index); renderMapLayer(); });
-  elements.radarZoomIn.addEventListener("click", () => { state.radar.zoom = Math.min(Number(CONFIG.RADAR_MAX_ZOOM) || 7, state.radar.zoom + 1); renderMapLayer(); });
-  elements.radarZoomOut.addEventListener("click", () => { state.radar.zoom = Math.max(Number(CONFIG.RADAR_MIN_ZOOM) || 4, state.radar.zoom - 1); renderMapLayer(); });
-  window.addEventListener("resize", debounce(() => { renderMapLayer(); }, 180));
 
   const setMobileMoreOpen = (open) => { elements.mobileMoreMenu.hidden = !open; elements.mobileMoreButton.setAttribute("aria-expanded", String(open)); };
   elements.mobileMoreButton.addEventListener("click", (event) => { event.stopPropagation(); setMobileMoreOpen(true); });
@@ -903,7 +665,6 @@
   elements.refreshMarketButton.addEventListener("click", () => { toggleMenu(elements.marketMenuButton, elements.marketMenu, false); fetchMarket(); });
   elements.copySourceButton.addEventListener("click", async () => { await copyText(elements.sourceLink.href); toggleMenu(elements.marketMenuButton, elements.marketMenu, false); showToast("Link da fonte copiado."); });
 
-  document.querySelectorAll("[data-weather-layer]").forEach((button) => button.addEventListener("click", () => switchMapLayer(button.dataset.weatherLayer)));
 
   elements.budgetButton.addEventListener("click", openBudgetModal);
   elements.budgetCloseButton.addEventListener("click", closeBudgetModal);
@@ -915,10 +676,15 @@
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !elements.budgetModal.hidden) closeBudgetModal(); });
 
   elements.currentYear.textContent = String(new Date().getFullYear());
-  elements.appVersion.textContent = CONFIG.APP_VERSION || "3.1.0";
+  elements.appVersion.textContent = CONFIG.APP_VERSION || "3.2.0";
   elements.weatherSymbol.innerHTML = iconFor(2);
-  renderMapLayer();
-  loadAll();
+  loadAll().finally(startAutomaticWeatherRefresh);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshWeatherIfStale();
+  });
+  window.addEventListener("focus", refreshWeatherIfStale);
+  window.addEventListener("online", refreshWeatherIfStale);
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
