@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-Write-Host "=== SURVEYOR CAMPO FRONTEND v3.0.0 ===" -ForegroundColor Cyan
+Write-Host "=== SURVEYOR CAMPO FRONTEND v3.1.0 ===" -ForegroundColor Cyan
 Write-Host "Dominio: campo.surveyorr.com.br" -ForegroundColor Cyan
 Write-Host "API: https://surveyor-campo-api.kaualucasfrancasantos.workers.dev" -ForegroundColor Cyan
 
@@ -28,7 +28,7 @@ if ($RemoteExists) {
 git add .
 git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) {
-  git commit -m "Publica Surveyor Campo v3.0.0"
+  git commit -m "Publica Surveyor Campo v3.1.0"
 }
 
 git push -u origin main

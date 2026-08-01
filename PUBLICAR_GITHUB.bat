@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 color 0B
 
-echo === SURVEYOR CAMPO FRONTEND v3.0.0 ===
+echo === SURVEYOR CAMPO FRONTEND v3.1.0 ===
 node --check app.js || goto :erro
 node --check config.js || goto :erro
 node --check sw.js || goto :erro
@@ -23,7 +23,7 @@ if errorlevel 1 (
 
 git add . || goto :erro
 git diff --cached --quiet
-if errorlevel 1 git commit -m "Publica Surveyor Campo v3.0.0" || goto :erro
+if errorlevel 1 git commit -m "Publica Surveyor Campo v3.1.0" || goto :erro
 git push -u origin main || goto :erro
 
 echo.

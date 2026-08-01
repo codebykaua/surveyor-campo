@@ -2,12 +2,18 @@
   "name": "Surveyor Campo — Cotações, Clima e Previsão Rural",
   "short_name": "Surveyor Campo",
   "description": "Clima, radar de chuva, calendário lunar, análise meteorológica e cotação pública do cacau.",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#eef3f8",
   "theme_color": "#0b4fae",
   "icons": [
-    {"src":"assets/surveyor-icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
-  ]
+    {
+      "src": "assets/surveyor-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "https://campo.surveyorr.com.br/"
 }
