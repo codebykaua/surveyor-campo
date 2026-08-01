@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cotacao.surveyorr.com.br/sitemap.xml

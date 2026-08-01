@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b4fae">
+  <meta name="description" content="Surveyor Campo — cotações públicas, previsão do tempo, radar de chuva, calendário lunar e análise meteorológica rural.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.openstreetmap.org https://*.rainviewer.com; connect-src 'self' https://api-cotacao.surveyorr.com.br http://localhost:8787; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Surveyor Campo — Cotações, Clima e Previsão Rural</title>
+  <link rel="icon" type="image/png" href="assets/surveyor-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://api-cotacao.surveyorr.com.br" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=3.0.0">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#inicio" aria-label="Surveyor Campo — início">
+        <span class="brand-mark"><img src="assets/surveyor-icon.png" alt=""></span>
+        <span class="brand-copy">
+          <strong>Surveyor <b>Campo</b></strong>
+          <small>Cotações, clima e previsão rural</small>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Navegação principal">
+        <a href="#previsao">Previsão</a>
+        <a href="#radar">Radar de chuva</a>
+        <a href="#analise">Análise técnica</a>
+        <a href="#mercado">Cotação</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="refreshButton" type="button" title="Atualizar todos os dados" aria-label="Atualizar todos os dados">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M18.4 9A7 7 0 0 0 6.3 6.3L4 8m16 8-2.3 1.7A7 7 0 0 1 5.6 15"/></svg>
+        </button>
+        <a class="header-link" href="https://surveyorr.com.br/">Abrir Surveyor</a>
+        <div class="menu-wrap">
+          <button class="icon-button kebab-button" id="globalMenuButton" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="globalMenu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
+          </button>
+          <div class="popover-menu" id="globalMenu" hidden>
+            <a href="#inicio">Início</a>
+            <a href="#previsao">Previsão do tempo</a>
+            <a href="#radar">Radar de chuva</a>
+            <a href="#mercado">Cotação do cacau</a>
+            <a href="https://surveyorr.com.br/">Abrir Surveyor</a>
+            <a href="mailto:suporte@surveyorr.com.br">Suporte oficial</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="hero" id="inicio" aria-labelledby="heroTitle">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="hero-label"><span></span> Extensão do ecossistema Surveyor</div>
+          <h1 id="heroTitle">Dados reais para acompanhar o campo e planejar melhor.</h1>
+          <p>Pesquise sua cidade e consulte previsão meteorológica, chuva, radar, fase da Lua, análise automática e cotação pública do cacau.</p>
+
+          <form class="location-search" id="locationForm" autocomplete="off">
+            <label for="cityInput">Cidade ou município</label>
+            <div class="search-row">
+              <div class="input-wrap search-combobox">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5 7-12a7 7 0 1 0-14 0c0 7 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>
+                <input id="cityInput" name="city" placeholder="Digite Amargosa, Ilhéus, Itabuna..." value="Amargosa" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="citySuggestions">
+                <span class="input-loading" id="citySearchLoading" hidden aria-hidden="true"></span>
+                <div class="suggestions" id="citySuggestions" role="listbox" hidden></div>
+              </div>
+              <button class="primary-button" type="submit">Consultar</button>
+            </div>
+            <div class="search-tools">
+              <button class="text-button" id="geolocationButton" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                Usar minha localização
+              </button>
+              <span id="lastUpdate">Aguardando consulta</span>
+            </div>
+          </form>
+        </div>
+
+        <aside class="hero-status" aria-label="Condições atuais">
+          <div class="status-head">
+            <div>
+              <span class="section-kicker">Condição atual</span>
+              <h2 id="locationName">Amargosa, Bahia</h2>
+            </div>
+            <span class="status-chip" id="weatherStatus">Consultando</span>
+          </div>
+
+          <div class="current-weather">
+            <div class="weather-symbol" id="weatherSymbol" aria-hidden="true"></div>
+            <div>
+              <strong id="currentTemperature">--°</strong>
+              <span id="weatherDescription">Consultando o tempo...</span>
+            </div>
+          </div>
+
+          <div class="current-grid">
+            <div><span>Sensação</span><strong id="apparentTemperature">--°</strong></div>
+            <div><span>Umidade</span><strong id="humidity">--%</strong></div>
+            <div><span>Chuva agora</span><strong id="currentRain">-- mm</strong></div>
+            <div><span>Vento</span><strong id="windSpeed">-- km/h</strong></div>
+            <div><span>Rajadas</span><strong id="windGust">-- km/h</strong></div>
+            <div><span>Pressão</span><strong id="surfacePressure">-- hPa</strong></div>
+          </div>
+          <div class="data-origin"><span></span> Dados meteorológicos: Open-Meteo</div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="summary-strip" aria-label="Resumo meteorológico">
+      <article><span>Chuva nas próximas 6h</span><strong id="rainNext6h">-- mm</strong><small id="rainChanceNext6h">Probabilidade: --%</small></article>
+      <article><span>Maior chance em 24h</span><strong id="maxRainChance">--%</strong><small>probabilidade modelada</small></article>
+      <article><span>Chuva acumulada em 7 dias</span><strong id="rainNext7d">-- mm</strong><small>previsão acumulada</small></article>
+      <article><span>Maior rajada em 24h</span><strong id="maxGust24h">-- km/h</strong><small>vento previsto</small></article>
+    </section>
+
+    <section class="dashboard-section" id="previsao" aria-labelledby="forecastTitle">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Previsão meteorológica</span>
+          <h2 id="forecastTitle">Próximas horas e próximos dias</h2>
+          <p>Dados atualizados para a localização selecionada, sem valores simulados.</p>
+        </div>
+      </div>
+
+      <div class="panel hourly-panel">
+        <div class="panel-title">
+          <div>
+            <span>Próximas 24 horas</span>
+            <small>Temperatura, probabilidade e volume de chuva, vento e umidade</small>
+          </div>
+          <div class="scroll-controls">
+            <button id="hourlyPrev" type="button" aria-label="Horas anteriores">‹</button>
+            <button id="hourlyNext" type="button" aria-label="Próximas horas">›</button>
+          </div>
+        </div>
+        <div class="hourly-list loading-grid" id="hourlyForecast" aria-live="polite">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+      </div>
+
+      <div class="panel daily-panel">
+        <div class="panel-title">
+          <div>
+            <span>Próximos 7 dias</span>
+            <small>Resumo diário para planejamento das atividades rurais</small>
+          </div>
+        </div>
+        <div class="daily-list loading-grid" id="dailyForecast" aria-live="polite">
+          <div class="skeleton wide"></div><div class="skeleton wide"></div><div class="skeleton wide"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="technical-section" aria-labelledby="technicalTitle">
+      <div class="section-heading compact-heading">
+        <div>
+          <span class="section-kicker">Dados meteorológicos técnicos</span>
+          <h2 id="technicalTitle">Indicadores úteis para acompanhamento rural</h2>
+        </div>
+        <span class="technical-time" id="technicalTime">Hora de referência: --</span>
+      </div>
+      <div class="technical-grid">
+        <article><span>Ponto de orvalho</span><strong id="dewPoint">--°C</strong><small>umidade do ar</small></article>
+        <article><span>Visibilidade</span><strong id="visibility">-- km</strong><small>estimativa do modelo</small></article>
+        <article><span>Cobertura de nuvens</span><strong id="cloudCover">--%</strong><small>céu coberto</small></article>
+        <article><span>Índice UV máximo</span><strong id="uvIndex">--</strong><small>previsão de hoje</small></article>
+        <article><span>Evapotranspiração ET₀</span><strong id="et0">-- mm</strong><small>referência diária</small></article>
+        <article><span>Déficit de pressão de vapor</span><strong id="vpd">-- kPa</strong><small>demanda atmosférica</small></article>
+        <article><span>Umidade do solo superficial</span><strong id="soilMoisture">-- m³/m³</strong><small>estimativa do modelo</small></article>
+        <article><span>Temperatura do solo</span><strong id="soilTemperature">--°C</strong><small>camada superficial</small></article>
+      </div>
+      <p class="data-note">Os valores de solo e evapotranspiração são estimativas de modelos meteorológicos. Use-os como apoio e confirme as condições no imóvel.</p>
+    </section>
+
+    <section class="radar-section" id="radar" aria-labelledby="radarTitle">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Mapa de chuva</span>
+          <h2 id="radarTitle">Radar meteorológico observado</h2>
+          <p>Áreas coloridas mostram precipitação detectada por radar nas últimas duas horas, quando houver cobertura disponível.</p>
+        </div>
+        <span class="source-status" id="radarStatus"><i></i> Consultando radar</span>
+      </div>
+
+      <div class="radar-layout">
+        <div class="radar-map panel" id="radarMap" aria-label="Mapa de radar de chuva">
+          <div class="tile-layer base-tiles" id="baseTiles" aria-hidden="true"></div>
+          <div class="tile-layer radar-tiles" id="radarTiles" aria-hidden="true"></div>
+          <div class="map-marker" aria-hidden="true"><span></span></div>
+          <div class="map-controls">
+            <button id="radarZoomIn" type="button" aria-label="Aumentar zoom">+</button>
+            <button id="radarZoomOut" type="button" aria-label="Diminuir zoom">−</button>
+          </div>
+          <div class="map-attribution">© OpenStreetMap · Radar RainViewer</div>
+          <div class="radar-empty" id="radarEmpty" hidden>Radar indisponível para esta consulta.</div>
+        </div>
+
+        <aside class="panel radar-sidebar">
+          <div class="panel-title">
+            <div><span>Linha do tempo</span><small>Imagens observadas, não previsão futura</small></div>
+          </div>
+          <div class="radar-time"><span>Imagem selecionada</span><strong id="radarFrameTime">--</strong></div>
+          <input id="radarSlider" type="range" min="0" max="0" value="0" step="1" aria-label="Selecionar horário do radar">
+          <div class="radar-actions">
+            <button class="secondary-button" id="radarPlayButton" type="button">Reproduzir animação</button>
+            <button class="ghost-button" id="radarLatestButton" type="button">Ir para a mais recente</button>
+          </div>
+          <div class="rain-legend" aria-label="Legenda de intensidade da chuva">
+            <span>Fraca</span><i></i><i></i><i></i><i></i><i></i><span>Forte</span>
+          </div>
+          <p class="panel-note">A ausência de cor pode significar falta de precipitação ou falta de cobertura de radar na região.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="insights-grid" id="analise">
+      <article class="panel guidance-panel">
+        <div class="panel-title">
+          <div>
+            <span>Análise técnica automática</span>
+            <small>Leitura objetiva dos dados meteorológicos consultados</small>
+          </div>
+          <span class="analysis-state" id="guidanceState">Analisando</span>
+        </div>
+        <div class="guidance-list" id="guidanceList">
+          <div class="guidance-loading"><span></span><span></span><span></span></div>
+        </div>
+        <p class="panel-note">Esta análise é uma triagem automática e não substitui avaliação agronômica, técnica ou observação direta da propriedade.</p>
+      </article>
+
+      <article class="panel moon-panel">
+        <div class="panel-title">
+          <div>
+            <span>Calendário lunar</span>
+            <small id="moonSourceLabel">Consultando fonte astronômica</small>
+          </div>
+          <span class="source-status compact" id="moonStatus"><i></i> Atualizando</span>
+        </div>
+        <div class="moon-content">
+          <div class="moon-visual" id="moonVisual" aria-hidden="true"><span></span></div>
+          <div class="moon-copy">
+            <h3 id="moonPhase">Calculando...</h3>
+            <div class="moon-stats">
+              <div><span>Iluminação</span><strong id="moonIllumination">--%</strong></div>
+              <div><span>Nascimento da Lua</span><strong id="moonrise">--</strong></div>
+              <div><span>Ocaso da Lua</span><strong id="moonset">--</strong></div>
+              <div><span>Próxima fase principal</span><strong id="nextMoonPhase">--</strong></div>
+            </div>
+          </div>
+        </div>
+        <p class="panel-note">Dados astronômicos são informativos. O calendário lunar não deve ser o único critério para plantio, colheita ou manejo.</p>
+      </article>
+    </section>
+
+    <section class="market-section" id="mercado" aria-labelledby="marketTitle">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Mercado agrícola</span>
+          <h2 id="marketTitle">Cotação pública do cacau</h2>
+          <p>Preço regional obtido de fonte pública, com data, localidade e referência claramente identificadas.</p>
+        </div>
+        <span class="source-status" id="marketStatus"><i></i> Consultando fonte</span>
+      </div>
+
+      <div class="market-layout">
+        <article class="market-main">
+          <div class="market-heading">
+            <div>
+              <span id="quoteScope">Preço regional</span>
+              <h3 id="quoteTitle">Preço do cacau em Amargosa hoje</h3>
+            </div>
+            <div class="market-tools">
+              <span class="market-symbol" aria-hidden="true">
+                <svg viewBox="0 0 64 64"><path d="M34 7c15 5 23 17 20 31-4 17-22 22-34 14C8 44 8 27 19 18c5-4 9-8 15-11Z"/><path d="M20 51c8-13 17-25 34-34M26 42l-5-11M36 30l-2-12M43 22l9 3"/></svg>
+              </span>
+              <div class="menu-wrap">
+                <button class="market-menu-button" id="marketMenuButton" type="button" aria-label="Opções da cotação" aria-expanded="false" aria-controls="marketMenu">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
+                </button>
+                <div class="popover-menu dark-menu" id="marketMenu" hidden>
+                  <a id="marketSourceMenuLink" href="https://www.precodocacau.com.br/cotacao/" target="_blank" rel="noopener noreferrer">Abrir fonte original</a>
+                  <button id="copySourceButton" type="button">Copiar link da fonte</button>
+                  <button id="refreshMarketButton" type="button">Atualizar somente a cotação</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="quote-value-row">
+            <div>
+              <span class="variation neutral" id="quoteVariation">Aguardando</span>
+              <strong class="quote-value" id="quoteValue">R$ --</strong>
+              <small id="quoteDate">por arroba de 15 kg</small>
+            </div>
+          </div>
+
+          <div class="quote-units">
+            <div><span>Quilo</span><strong id="quoteKg">R$ --</strong></div>
+            <div><span>Saca de 60 kg</span><strong id="quoteSack">R$ --</strong></div>
+            <div><span>Tonelada</span><strong id="quoteTon">R$ --</strong></div>
+          </div>
+
+          <button class="budget-cta" id="budgetButton" type="button" disabled>
+            <span>
+              <strong>Fazer meu orçamento</strong>
+              <small>Calcular o valor pela cotação atual</small>
+            </span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"/></svg>
+          </button>
+        </article>
+
+        <aside class="panel market-info">
+          <div class="panel-title">
+            <div><span>Transparência da cotação</span><small>Origem, localidade e confiabilidade</small></div>
+          </div>
+          <div class="market-info-body">
+            <p id="marketSummary">Aguardando a consulta da fonte pública.</p>
+            <dl>
+              <div><dt>Fonte</dt><dd id="quoteSource">Preço do Cacau</dd></div>
+              <div><dt>Localidade usada</dt><dd id="quoteLocation">Amargosa, Bahia</dd></div>
+              <div><dt>Atualização da fonte</dt><dd id="quoteUpdatedAt">--</dd></div>
+              <div><dt>Tipo da referência</dt><dd id="quoteReliability">--</dd></div>
+            </dl>
+            <a class="secondary-button" id="sourceLink" href="https://www.precodocacau.com.br/cotacao/" target="_blank" rel="noopener noreferrer">Ver fonte da cotação</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="sources-section" aria-labelledby="sourcesTitle">
+      <div class="section-heading compact-heading">
+        <div>
+          <span class="section-kicker">Fontes e transparência</span>
+          <h2 id="sourcesTitle">Dados públicos identificados no próprio sistema</h2>
+        </div>
+      </div>
+      <div class="sources-grid">
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"><strong>Open-Meteo</strong><span>Previsão meteorológica e geocodificação</span></a>
+        <a href="https://www.rainviewer.com/api/weather-maps-api.html" target="_blank" rel="noopener noreferrer"><strong>RainViewer</strong><span>Camadas públicas de radar observado</span></a>
+        <a href="https://aa.usno.navy.mil/data/api" target="_blank" rel="noopener noreferrer"><strong>US Naval Observatory</strong><span>Fase, iluminação, nascimento e ocaso da Lua</span></a>
+        <a href="https://www.precodocacau.com.br/cotacao/" target="_blank" rel="noopener noreferrer"><strong>Preço do Cacau</strong><span>Referência pública do mercado físico</span></a>
+      </div>
+    </section>
+
+    <section class="services-section" id="servicos" aria-labelledby="servicesTitle">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Ecossistema Surveyor</span>
+          <h2 id="servicesTitle">Do clima ao documento técnico</h2>
+        </div>
+        <a class="section-link" href="https://surveyorr.com.br/">Conhecer a plataforma</a>
+      </div>
+      <div class="services-grid">
+        <a href="https://surveyorr.com.br/">
+          <span class="service-icon"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg></span>
+          <strong>Mapa e cadastro</strong>
+          <small>Projetos, propriedades, desenhos, camadas e gestão técnica.</small>
+        </a>
+        <a href="https://surveyorr.com.br/">
+          <span class="service-icon"><svg viewBox="0 0 24 24"><path d="M12 21c5-3 8-7 8-12V5l-8-3-8 3v4c0 5 3 9 8 12Z"/><path d="M8 13c3 0 5-2 6-5 2 4 1 7-2 9"/></svg></span>
+          <strong>CAR e ambiental</strong>
+          <small>Organização de feições, documentos e validações preliminares.</small>
+        </a>
+        <a href="https://surveyorr.com.br/">
+          <span class="service-icon"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6V2Z"/><path d="M14 2v5h5M9 12h6M9 16h6"/></svg></span>
+          <strong>Documentos técnicos</strong>
+          <small>Memoriais, relatórios, pranchas e outros documentos do imóvel.</small>
+        </a>
+        <a href="mailto:suporte@surveyorr.com.br">
+          <span class="service-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4V5Z"/><path d="m4 7 8 6 8-6"/></svg></span>
+          <strong>Suporte Surveyor</strong>
+          <small>suporte@surveyorr.com.br</small>
+        </a>
+      </div>
+    </section>
+
+    <section class="disclaimer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg>
+      <p><strong>Informação orientativa:</strong> dados meteorológicos, radar, calendário lunar e cotações podem sofrer atraso, indisponibilidade, diferenças de cobertura ou variação local. Confirme as condições da propriedade e os valores comerciais antes de tomar decisões.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <a class="footer-brand" href="https://surveyorr.com.br/">
+        <img src="assets/surveyor-icon.png" alt="">
+        <span><strong>Surveyor Campo</strong><small>Uma extensão do Surveyor</small></span>
+      </a>
+      <p>Cotações, clima, radar e inteligência rural com dados públicos identificados.</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://surveyorr.com.br/">Surveyor</a>
+      <a href="mailto:suporte@surveyorr.com.br">suporte@surveyorr.com.br</a>
+      <a href="#inicio">Voltar ao topo</a>
+    </div>
+    <small class="copyright">© <span id="currentYear"></span> Surveyor. Versão <span id="appVersion">3.0.0</span>.</small>
+  </footer>
+
+  <nav class="mobile-nav" aria-label="Navegação móvel">
+    <a href="#inicio"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3V11Z"/></svg><span>Início</span></a>
+    <a href="#previsao"><svg viewBox="0 0 24 24"><path d="M5 15h13a4 4 0 0 0 0-8 6 6 0 0 0-11-2A5 5 0 0 0 5 15Z"/><path d="m8 18-1 3M13 18l-1 3M18 18l-1 3"/></svg><span>Previsão</span></a>
+    <a href="#radar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12 18 7M12 3v9h9"/></svg><span>Radar</span></a>
+    <a href="#mercado"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19V2"/></svg><span>Cotação</span></a>
+    <button id="mobileMoreButton" type="button" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span>Mais</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="budgetModal" hidden>
+    <section class="budget-modal" role="dialog" aria-modal="true" aria-labelledby="budgetTitle">
+      <div class="modal-head">
+        <div>
+          <span class="section-kicker">Estimativa pela cotação atual</span>
+          <h2 id="budgetTitle">Fazer meu orçamento</h2>
+        </div>
+        <button class="modal-close" id="budgetCloseButton" type="button" aria-label="Fechar">×</button>
+      </div>
+
+      <div class="budget-source">
+        <div><span>Cotação usada</span><strong id="budgetQuoteValue">R$ --</strong></div>
+        <div><span>Localidade</span><strong id="budgetLocation">--</strong></div>
+        <div><span>Data da fonte</span><strong id="budgetDate">--</strong></div>
+      </div>
+
+      <form id="budgetForm">
+        <div class="form-grid">
+          <label>Quantidade
+            <input id="budgetQuantity" type="number" min="0.01" step="0.01" value="1" required>
+          </label>
+          <label>Unidade
+            <select id="budgetUnit">
+              <option value="arroba">Arroba (15 kg)</option>
+              <option value="sack">Saca (60 kg)</option>
+              <option value="kg">Quilo</option>
+              <option value="ton">Tonelada</option>
+            </select>
+          </label>
+          <label>Ajuste comercial (%)
+            <input id="budgetAdjustment" type="number" step="0.01" value="0" aria-describedby="budgetAdjustmentHelp">
+            <small id="budgetAdjustmentHelp">Use valor negativo para desconto e positivo para acréscimo.</small>
+          </label>
+          <label>Observação opcional
+            <input id="budgetNote" type="text" maxlength="120" placeholder="Ex.: cacau seco, retirada no local">
+          </label>
+        </div>
+      </form>
+
+      <div class="budget-result" id="budgetPrintable">
+        <div><span>Preço por unidade</span><strong id="budgetUnitPrice">R$ --</strong></div>
+        <div><span>Subtotal</span><strong id="budgetSubtotal">R$ --</strong></div>
+        <div class="budget-total"><span>Total estimado</span><strong id="budgetTotal">R$ --</strong></div>
+      </div>
+
+      <p class="budget-disclaimer">Estimativa informativa calculada com a cotação exibida. Frete, qualidade, umidade, classificação, impostos e negociação podem alterar o valor final.</p>
+
+      <div class="modal-actions">
+        <button class="ghost-button" id="copyBudgetButton" type="button">Copiar orçamento</button>
+        <button class="secondary-button" id="printBudgetButton" type="button">Imprimir</button>
+        <button class="primary-button" id="budgetDoneButton" type="button">Concluir</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js?v=3.0.0"></script>
+  <script src="app.js?v=3.0.0" defer></script>
+</body>
+</html>
